@@ -199,3 +199,49 @@ if (letterModal && openLetterBtn && closeLetterBtn) {
     unlockDate.min = `${year}-${month}-${day}`;
 
 }
+
+// WASHED ASHORE — FILTER BOTTLES
+
+(() => {
+    const filters = document.querySelectorAll(".beach-filter");
+    const bottles = document.querySelectorAll(".collected-bottle");
+    const emptyMessage = document.getElementById("beach-filter-empty");
+
+    if (!filters.length || !emptyMessage) return;
+
+    filters.forEach(button => {
+        button.addEventListener("click", () => {
+            const filter = button.dataset.filter;
+            let visibleCount = 0;
+
+            filters.forEach(btn => {
+                btn.classList.remove("active");
+                btn.setAttribute("aria-pressed", "false");
+            });
+
+            button.classList.add("active");
+            button.setAttribute("aria-pressed", "true");
+
+            bottles.forEach(bottle => {
+                const status = bottle.dataset.status;
+                const reply = bottle.dataset.reply;
+
+                const matches =
+                    filter === "all" ||
+                    filter === status ||
+                    (
+                        filter === "awaiting" &&
+                        reply === "request_reply" &&
+                        status !== "replied"
+                    );
+
+                bottle.hidden = !matches;
+
+                if (matches) visibleCount++;
+            });
+
+            emptyMessage.hidden =
+                visibleCount > 0 || bottles.length === 0;
+        });
+    });
+})();

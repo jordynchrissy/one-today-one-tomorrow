@@ -161,6 +161,17 @@ $avatarInitial = mb_strtoupper(
     mb_substr($displayName, 0, 1)
 );
 
+// Profile update feedback
+
+$profileSuccess = $_SESSION["profile_success"] ?? "";
+
+$profileErrors = $_SESSION["profile_errors"] ?? [];
+
+unset(
+    $_SESSION["profile_success"],
+    $_SESSION["profile_errors"]
+);
+
 ?>
 
 
@@ -173,7 +184,7 @@ $avatarInitial = mb_strtoupper(
 
     <title>My Space | One Today, One Tomorrow</title>
 
-    <link rel="stylesheet" href="css/style.css?v=24">
+    <link rel="stylesheet" href="css/style.css?v=33">
 </head>
 
 <body>
@@ -234,6 +245,32 @@ $avatarInitial = mb_strtoupper(
             </div>
 
             <div class="folder-body">
+
+            <?php if ($profileSuccess): ?>
+
+    <div class="profile-feedback profile-success"
+         role="status">
+
+        <?= htmlspecialchars($profileSuccess) ?>
+
+    </div>
+
+<?php endif; ?>
+
+<?php if (!empty($profileErrors)): ?>
+
+    <div class="profile-feedback profile-error"
+         role="alert">
+
+        <?php foreach ($profileErrors as $error): ?>
+
+            <p><?= htmlspecialchars($error) ?></p>
+
+        <?php endforeach; ?>
+
+    </div>
+
+<?php endif; ?>
 
                 <!-- ABOUT ME PAGE -->
 
@@ -630,14 +667,107 @@ $avatarInitial = mb_strtoupper(
         <p>Your profile is private to your account.</p>
 
         <button type="submit"
-                class="save-profile-btn"
-                disabled>
+                class="save-profile-btn">
             Save my changes ♡
         </button>
 
     </div>
 
 </form>
+
+
+<!-- ACCOUNT INFORMATION -->
+
+<div class="account-details-section">
+
+    <p class="file-label">
+        ✳ THE ESSENTIAL DETAILS
+    </p>
+
+    <h3>Behind the scenes.</h3>
+
+    <p class="account-details-description">
+        Manage the information associated with your account.
+    </p>
+
+    <form action="update-account.php"
+          method="POST"
+          class="account-details-form">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>">
+
+        <div class="account-fields">
+
+            <div class="profile-field">
+
+                <label for="account-username">
+                    Username
+                </label>
+
+                <input type="text"
+                       id="account-username"
+                       name="username"
+                       minlength="3"
+                       maxlength="50"
+                       autocomplete="username"
+                       value="<?= htmlspecialchars($user["username"]) ?>"
+                       required>
+
+            </div>
+
+            <div class="profile-field">
+
+                <label for="account-email">
+                    Email address
+                </label>
+
+                <input type="email"
+                       id="account-email"
+                       name="email"
+                       maxlength="255"
+                       autocomplete="email"
+                       value="<?= htmlspecialchars($user["email"]) ?>"
+                       required>
+
+            </div>
+
+        </div>
+
+        <div class="account-verification">
+
+            <div class="profile-field">
+
+                <label for="account-password">
+                    Confirm your current password
+                </label>
+
+                <input type="password"
+                       id="account-password"
+                       name="current_password"
+                       autocomplete="current-password"
+                       placeholder="Enter your current password"
+                       required>
+
+            </div>
+
+            <p>
+                For your security, please confirm your password
+                before changing your account information.
+            </p>
+
+        </div>
+
+        <button type="submit"
+                class="save-profile-btn">
+            Update account details ♡
+        </button>
+
+    </form>
+
+</div>
+
 
 
                 </section>
@@ -653,7 +783,131 @@ $avatarInitial = mb_strtoupper(
 
                     <h2>Under lock &amp; key.</h2>
 
-                    <!-- Password form goes here -->
+                    
+<div class="privacy-layout">
+
+    <!-- Password change form -->
+
+    <div class="password-document">
+
+        <div class="confidential-stamp">
+            CONFIDENTIAL
+        </div>
+
+        <p class="file-label">SECURITY / 001</p>
+
+        <h3>Change your password.</h3>
+
+        <p class="privacy-description">
+            Keep your personal archive protected.
+        </p>
+
+        <form action="change-password.php"
+              method="POST"
+              class="password-change-form">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>">
+
+            <div class="profile-field">
+
+                <label for="current-password">
+                    Current password
+                </label>
+
+                <input type="password"
+                       id="current-password"
+                       name="current_password"
+                       autocomplete="current-password"
+                       required>
+
+            </div>
+
+            <div class="profile-field">
+
+                <label for="new-password">
+                    New password
+                </label>
+
+                <input type="password"
+                       id="new-password"
+                       name="new_password"
+                       minlength="8"
+                       autocomplete="new-password"
+                       required>
+
+                <p class="password-hint">
+                    Use at least 8 characters.
+                </p>
+
+            </div>
+
+            <div class="profile-field">
+
+                <label for="confirm-new-password">
+                    Confirm new password
+                </label>
+
+                <input type="password"
+                       id="confirm-new-password"
+                       name="confirm_password"
+                       minlength="8"
+                       autocomplete="new-password"
+                       required>
+
+            </div>
+
+            <label class="password-visibility">
+
+                <input type="checkbox"
+                       id="show-privacy-passwords">
+
+                Show passwords
+
+            </label>
+
+            <button type="submit"
+                    class="save-profile-btn">
+                Update my password ♡
+            </button>
+
+        </form>
+
+    </div>
+
+    <!-- Privacy information -->
+
+    <aside class="privacy-note">
+
+        <div class="privacy-note-tape"></div>
+
+        <span class="privacy-note-icon">🔐</span>
+
+        <p class="file-label">A NOTE ON PRIVACY</p>
+
+        <h3>Yours to keep.</h3>
+
+        <p>
+            Your personal archive is intended for you.
+            There are no public profiles or social feeds.
+        </p>
+
+        <ul>
+            <li>Journal entries are restricted to your account.</li>
+            <li>Mood check-ins are personal.</li>
+            <li>Future letters are available after their unlock date.</li>
+            <li>Passwords are stored as secure hashes.</li>
+        </ul>
+
+        <div class="privacy-note-signature">
+            With care, OTOT ♡
+        </div>
+
+    </aside>
+
+</div>
+
 
                 </section>
 
@@ -668,7 +922,175 @@ $avatarInitial = mb_strtoupper(
 
                     <h2>Until tomorrow.</h2>
 
-                    <!-- Account management goes here -->
+                    
+<div class="account-management">
+
+    <!-- Sign-out postcard -->
+
+    <div class="logout-postcard">
+
+        <div class="postcard-content">
+
+            <p class="file-label">✳ SEE YOU SOON</p>
+
+            <h3>Until next time!</h3>
+
+            <p>
+                Your memories will be here when you return.
+            </p>
+
+            <form action="logout.php" method="POST">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>">
+
+                <button type="submit"
+                        class="save-profile-btn">
+                    Sign out for now ♡
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="logout-postage-stamp">
+
+            <span>OTOT</span>
+
+            <div class="stamp-sunset">
+                <div class="stamp-sun"></div>
+                <div class="stamp-sea"></div>
+            </div>
+
+            <span>SEE YOU SOON</span>
+
+        </div>
+
+        <div class="postcard-signature">
+            One today, one tomorrow.
+        </div>
+
+    </div>
+
+    <!-- Account deletion -->
+
+    <div class="delete-account-notice">
+
+        <p class="file-label">
+            PERMANENT ACCOUNT ACTION
+        </p>
+
+        <h3>Delete your account.</h3>
+
+        <p>
+            Permanently remove your account and associated
+            personal records. This action cannot be undone.
+        </p>
+
+        <button type="button"
+                class="delete-account-btn"
+                id="open-delete-account">
+            Delete my account
+        </button>
+
+
+<dialog id="delete-account-modal"
+        class="delete-account-modal"
+        aria-labelledby="delete-account-title">
+
+    <button type="button"
+            class="delete-modal-close"
+            id="close-delete-account"
+            aria-label="Close confirmation">
+        ×
+    </button>
+
+    <p class="file-label">ACCOUNT CLOSURE / 001</p>
+
+    <h2 id="delete-account-title">
+        Before you go.
+    </h2>
+
+    <p>
+        Deleting your account will permanently remove
+        the following information:
+    </p>
+
+    <ul class="deletion-records">
+        <li>Your account and personalised profile</li>
+        <li>All saved journal entries</li>
+        <li>Your mood check-in history</li>
+        <li>Your letters to tomorrow</li>
+        <li>Your saved bingo progress</li>
+    </ul>
+
+    <p class="deletion-warning">
+        This action is permanent and cannot be undone.
+    </p>
+
+    <form action="delete-account.php"
+          method="POST"
+          class="delete-account-form">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>">
+
+        <div class="profile-field">
+
+            <label for="delete-password">
+                Current password
+            </label>
+
+            <input type="password"
+                   id="delete-password"
+                   name="current_password"
+                   autocomplete="current-password"
+                   required>
+
+        </div>
+
+        <div class="profile-field">
+
+            <label for="delete-confirmation">
+                Type DELETE to confirm
+            </label>
+
+            <input type="text"
+                   id="delete-confirmation"
+                   name="confirmation"
+                   autocomplete="off"
+                   placeholder="DELETE"
+                   required>
+
+        </div>
+
+        <div class="delete-modal-actions">
+
+            <button type="button"
+                    id="cancel-delete-account"
+                    class="cancel-delete-btn">
+                Cancel
+            </button>
+
+            <button type="submit"
+                    id="confirm-delete-account"
+                    class="permanent-delete-btn">
+                Permanently delete account
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
+
+
+    </div>
+
+</div>
+
 
                 </section>
 
@@ -695,7 +1117,7 @@ $avatarInitial = mb_strtoupper(
     </main>
 
     <script src="js/script.js"></script>
-    <script src="js/settings.js?v=2"></script>
+    <script src="js/settings.js?v=6"></script>
 
 </body>
 

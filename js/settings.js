@@ -74,8 +74,15 @@
 
     }
 
-    // Default folder page
-    switchTab("about");
+    // Open the requested folder page
+
+const requestedTab = window.location.hash.substring(1);
+
+switchTab(
+    Object.hasOwn(pageNumbers, requestedTab)
+        ? requestedTab
+        : "about"
+);
 
 })();
 
@@ -184,5 +191,131 @@
 
     updateName();
     updateBioCounter();
+
+})();
+
+// ========================================
+// MY SPACE — PASSWORD VISIBILITY
+// ========================================
+
+(function () {
+
+    const toggle = document.getElementById(
+        "show-privacy-passwords"
+    );
+
+    if (!toggle) return;
+
+    const passwordFields = [
+        document.getElementById("current-password"),
+        document.getElementById("new-password"),
+        document.getElementById("confirm-new-password")
+    ];
+
+    toggle.addEventListener("change", () => {
+
+        passwordFields.forEach(field => {
+
+            field.type = toggle.checked
+                ? "text"
+                : "password";
+
+        });
+
+    });
+
+})();
+
+// ========================================
+// MY SPACE — ACCOUNT DELETION CONFIRMATION
+// ========================================
+
+(function () {
+
+    const modal = document.getElementById(
+        "delete-account-modal"
+    );
+
+    if (!modal) return;
+
+    const openButton = document.getElementById(
+        "open-delete-account"
+    );
+
+    const closeButton = document.getElementById(
+        "close-delete-account"
+    );
+
+    const cancelButton = document.getElementById(
+        "cancel-delete-account"
+    );
+
+    const form = modal.querySelector("form");
+
+    openButton.addEventListener("click", () => {
+        form.reset();
+        modal.showModal();
+    });
+
+    closeButton.addEventListener("click", () => {
+        modal.close();
+    });
+
+    cancelButton.addEventListener("click", () => {
+        modal.close();
+    });
+
+    modal.addEventListener("close", () => {
+        form.reset();
+    });
+
+})();
+
+// Enable account deletion only after confirmation
+
+(function () {
+
+    const modal = document.getElementById(
+        "delete-account-modal"
+    );
+
+    if (!modal) return;
+
+    const password = document.getElementById(
+        "delete-password"
+    );
+
+    const confirmation = document.getElementById(
+        "delete-confirmation"
+    );
+
+    const deleteButton = document.getElementById(
+        "confirm-delete-account"
+    );
+
+    function validateConfirmation() {
+
+        deleteButton.disabled = !(
+            password.value.length > 0 &&
+            confirmation.value === "DELETE"
+        );
+
+    }
+
+    password.addEventListener(
+        "input",
+        validateConfirmation
+    );
+
+    confirmation.addEventListener(
+        "input",
+        validateConfirmation
+    );
+
+    modal.addEventListener("close", () => {
+        deleteButton.disabled = true;
+    });
+
+    validateConfirmation();
 
 })();

@@ -176,6 +176,7 @@ if ($isLoggedIn) {
     </section>
 </main>
 
+
 <?php require __DIR__ . "/includes/footer.php"; ?>
 
 <script src="js/script.js"></script>

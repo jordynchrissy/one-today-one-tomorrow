@@ -4,6 +4,14 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 $isLoggedIn = isset($_SESSION["user_id"]);
+
+if (
+    isset($_SESSION["user_id"]) &&
+    empty($_SESSION["csrf_token"])
+) {
+    $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
+}
+
 ?>
 
 <header class="site-header">
@@ -40,7 +48,19 @@ $isLoggedIn = isset($_SESSION["user_id"]);
         
         <?php if ($isLoggedIn): ?>
 
-            <a href="logout.php">Log Out ♡</a>
+            <form action="logout.php"
+      method="POST"
+      class="nav-logout-form">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>">
+
+    <button type="submit" class="nav-logout-btn">
+        Log Out ♡
+    </button>
+
+</form>
 
         <?php else: ?>
 
