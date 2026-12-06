@@ -1,15 +1,16 @@
-
 <?php
 // ========================================
-// OTOT JOURNAL — EDIT ENTRIES
+// OTOT JOURNAL — EDIT MEMORIES
 // ========================================
 
 require_once __DIR__ . "/includes/auth.php";
 require_once __DIR__ . "/includes/db.php";
 
+date_default_timezone_set("America/Grenada");
+header("Cache-Control: no-store");
+
 $errors = [];
 
-// Get the journal entry ID
 $entryId = filter_input(
     INPUT_GET,
     "id",
@@ -17,11 +18,12 @@ $entryId = filter_input(
 );
 
 if (!$entryId || $entryId < 1) {
-    header("Location: journal.php");
+    header("Location: journal.php#saved-entries");
     exit;
 }
 
-// Retrieve the entry belonging to this user
+// Retrieve the user's journal entry
+
 $stmt = $pdo->prepare(
     "SELECT * FROM journal_entries
      WHERE entry_id = :entry_id
@@ -35,23 +37,23 @@ $stmt->execute([
 
 $entry = $stmt->fetch();
 
-// Prevent access to other users' entries
 if (!$entry) {
     http_response_code(404);
-    exit("This little memory could not be found.");
+    exit("This memory could not be found.");
 }
 
-// Load the existing journal information
 $title = $entry["title"];
 $content = $entry["content"];
 $mood = $entry["mood"] ?? "";
 
-// Create a CSRF token
 if (empty($_SESSION["csrf_token"])) {
     $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
 }
 
-// Handle the updated journal entry
+// ========================================
+// UPDATE JOURNAL ENTRY
+// ========================================
+
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $token = $_POST["csrf_token"] ?? "";
@@ -64,9 +66,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         exit("Invalid form request.");
     }
 
-    $title = trim($_POST["title"] ?? "");
-    $content = trim($_POST["content"] ?? "");
-    $mood = trim($_POST["mood"] ?? "");
+    $title = is_string($_POST["title"] ?? null)
+        ? trim($_POST["title"]) : "";
+
+    $content = is_string($_POST["content"] ?? null)
+        ? trim($_POST["content"]) : "";
+
+    $mood = is_string($_POST["mood"] ?? null)
+        ? trim($_POST["mood"]) : "";
 
     $allowedMoods = [
         "happy",
@@ -76,7 +83,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         "tired"
     ];
 
-    // Validate the updated information
     if ($title === "" || $content === "") {
         $errors[] = "Please complete your journal entry.";
     }
@@ -85,12 +91,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $errors[] = "Your title is too long.";
     }
 
-    if ($mood !== "" &&
-        !in_array($mood, $allowedMoods, true)) {
+    if (
+        $mood !== "" &&
+        !in_array($mood, $allowedMoods, true)
+    ) {
         $errors[] = "Please select a valid mood.";
     }
 
-    // Update the existing entry
     if (empty($errors)) {
 
         try {
@@ -113,10 +120,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             ]);
 
             $_SESSION["journal_success"] =
-                "Your little memory has been updated! ♡";
+                "Your memory has been updated! ♡";
 
             header(
-                "Location: journal.php#write-entry",
+                "Location: journal.php#memory-" . $entryId,
                 true,
                 303
             );
@@ -125,170 +132,313 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         } catch (PDOException $e) {
 
-            error_log("Journal update error: " . $e->getMessage());
+            error_log(
+                "Journal update error: " . $e->getMessage()
+            );
 
             $errors[] = "Couldn't update your entry.";
+
         }
     }
 }
-?>
 
+$moodOptions = [
+    "happy" => "☀️ Happy",
+    "good" => "🌷 Good",
+    "okay" => "☁️ Okay",
+    "sad" => "🌧️ Sad",
+    "tired" => "🌙 Tired",
+    "" => "♡ Unlabelled"
+];
+
+function memoryEscape($value) {
+    return htmlspecialchars(
+        (string) $value,
+        ENT_QUOTES,
+        "UTF-8"
+    );
+}
+
+?>
 
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
+
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Edit a Little Memory | OTOT</title>
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
 
-    <link rel="stylesheet" href="css/style.css?v=2">
+    <title>Revisit a Memory | OTOT</title>
+
+    <link rel="stylesheet" href="css/style.css?v=57">
+
 </head>
 
 <body>
 
-    <main>
+<?php require __DIR__ . "/includes/header.php"; ?>
 
-        <section class="journal-writer">
+<main class="memory-keeper keeper-edit-page">
 
-            <div class="journal-writer-heading">
+    <!-- EDIT JOURNAL HERO -->
 
-                <p class="journal-eyebrow">
-                    ✳ A LITTLE REVISION
+    <section class="keeper-hero">
+
+        <div>
+
+            <p class="keeper-eyebrow">
+                ✎ REVISITING YESTERDAY
+            </p>
+
+            <h1>Between the lines.</h1>
+
+            <p>
+                Sometimes we find better words for yesterday.
+                That's okay, too. ♡
+            </p>
+
+        </div>
+
+        <div class="keeper-cover" aria-hidden="true">
+
+            <span>My days</span>
+
+            <strong>✎</strong>
+
+            <small>REVISITED &amp; REMEMBERED</small>
+
+        </div>
+
+    </section>
+
+    <!-- BACK TO ARCHIVE -->
+
+    <a href="journal.php#saved-entries"
+       class="keeper-back-link">
+
+        ← Back to past chapters
+
+    </a>
+
+    <!-- ERROR MESSAGES -->
+
+    <?php if (!empty($errors)): ?>
+
+        <div class="journal-message journal-error"
+             role="alert">
+
+            <?php foreach ($errors as $error): ?>
+
+                <p><?= memoryEscape($error) ?></p>
+
+            <?php endforeach; ?>
+
+        </div>
+
+    <?php endif; ?>
+
+    <section class="keeper-edit-layout">
+
+        <!-- LEFT COLUMN -->
+
+        <aside class="keeper-edit-aside">
+
+            <div class="keeper-stationery">
+
+                <p class="keeper-eyebrow">
+                    FROM THE ARCHIVE
                 </p>
 
-                <h2>Revisit a little <em>moment.</em></h2>
+                <h2>A page from yesterday.</h2>
+
+                <div class="keeper-edit-date">
+
+                    <span>ORIGINALLY WRITTEN</span>
+
+                    <strong>
+                        <?= date(
+                            "F j",
+                            strtotime($entry["created_at"])
+                        ) ?>
+                    </strong>
+
+                    <span>
+                        <?= date(
+                            "Y",
+                            strtotime($entry["created_at"])
+                        ) ?>
+                    </span>
+
+                </div>
 
                 <p>
-                    Sometimes we find better words for yesterday.
-                    That's okay, too. ♡
+                    <?= date(
+                        "l",
+                        strtotime($entry["created_at"])
+                    ) ?>
                 </p>
 
             </div>
 
-            <!-- Error messages -->
-            <?php if (!empty($errors)): ?>
-                <div class="journal-message journal-error">
+            <div class="keeper-prompt">
 
-                    <?php foreach ($errors as $error): ?>
-                        <p><?= htmlspecialchars($error) ?></p>
+                <p class="keeper-eyebrow">
+                    A GENTLE REMINDER
+                </p>
+
+                <p class="keeper-edit-reminder">
+                    Your story belongs to you.
+                    You can revisit it whenever you wish.
+                </p>
+
+                <span>With care, OTOT ♡</span>
+
+            </div>
+
+        </aside>
+
+        <!-- EDIT NOTEBOOK -->
+
+        <form
+            class="keeper-notebook"
+            id="keeper-notebook"
+            data-paper="vanilla"
+            action="edit-journal.php?id=<?= (int) $entryId ?>"
+            method="POST"
+        >
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="<?= memoryEscape($_SESSION["csrf_token"]) ?>"
+            >
+
+            <div class="keeper-notebook-top">
+
+                <div>
+
+                    <p class="keeper-eyebrow">
+                        A PAGE REVISITED...
+                    </p>
+
+                    <p>
+                        <?= date(
+                            "l, F j, Y",
+                            strtotime($entry["created_at"])
+                        ) ?>
+                    </p>
+
+                </div>
+
+                <span id="keeper-page-sticker"
+                      aria-hidden="true">
+                    🎀
+                </span>
+
+            </div>
+
+            <!-- TITLE -->
+
+            <label for="journal-title">
+                Give this memory a title
+            </label>
+
+            <input
+                type="text"
+                id="journal-title"
+                name="title"
+                maxlength="150"
+                value="<?= memoryEscape($title) ?>"
+                required
+            >
+
+            <!-- MOOD -->
+
+            <fieldset class="keeper-moods">
+
+                <legend>How did you feel?</legend>
+
+                <div>
+
+                    <?php foreach ($moodOptions as $value => $label): ?>
+
+                        <label>
+
+                            <input
+                                type="radio"
+                                name="mood"
+                                value="<?= memoryEscape($value) ?>"
+                                <?= $mood === $value
+                                    ? "checked" : "" ?>
+                            >
+
+                            <span>
+                                <?= memoryEscape($label) ?>
+                            </span>
+
+                        </label>
+
                     <?php endforeach; ?>
 
                 </div>
-            <?php endif; ?>
 
-            <!-- Edit journal form -->
-            <form
-                action="edit-journal.php?id=<?= (int) $entryId ?>"
-                method="POST"
-                class="journal-entry-form"
-            >
+            </fieldset>
 
-                <input
-                    type="hidden"
-                    name="csrf_token"
-                    value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>"
-                >
+            <!-- CONTENT -->
 
-                <!-- Entry title -->
-                <div class="journal-field">
+            <label for="journal-content">
+                Revisit your words
+            </label>
 
-                    <label for="title">
-                        Give this moment a name
-                    </label>
+            <textarea
+                id="journal-content"
+                name="content"
+                rows="12"
+                required
+            ><?= memoryEscape($content) ?></textarea>
 
-                    <input
-                        type="text"
-                        id="title"
-                        name="title"
-                        maxlength="150"
-                        value="<?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?>"
-                        required
-                    >
+            <!-- FORM ACTIONS -->
 
-                </div>
+            <div class="keeper-notebook-bottom">
 
-                <!-- Mood selection -->
-                <fieldset class="journal-mood-field">
+                <span id="keeper-word-count">
+                    0 words
+                </span>
 
-                    <legend>How did you feel?</legend>
+                <div class="keeper-edit-actions">
 
-                    <div class="journal-mood-options">
+                    <a href="journal.php#memory-<?= (int) $entryId ?>"
+                       class="keeper-cancel-btn">
 
-                        <?php
-                        $moodOptions = [
-                            "happy" => "☀️ Happy",
-                            "good" => "🌷 Good",
-                            "okay" => "☁️ Okay",
-                            "sad" => "🌧️ Sad",
-                            "tired" => "🌙 Tired",
-                            "" => "♡ Unlabelled"
-                        ];
-                        ?>
+                        Cancel
 
-                        <?php foreach ($moodOptions as $value => $label): ?>
-
-                            <label class="journal-mood-option">
-
-                                <input
-                                    type="radio"
-                                    name="mood"
-                                    value="<?= htmlspecialchars($value) ?>"
-                                    <?= $mood === $value ? "checked" : "" ?>
-                                >
-
-                                <span><?= htmlspecialchars($label) ?></span>
-
-                            </label>
-
-                        <?php endforeach; ?>
-
-                    </div>
-
-                </fieldset>
-
-                <!-- Journal content -->
-                <div class="journal-field">
-
-                    <label for="content">
-                        What's on your mind?
-                    </label>
-
-                    <textarea
-                        id="content"
-                        name="content"
-                        rows="8"
-                        required
-                    ><?= htmlspecialchars($content, ENT_QUOTES, 'UTF-8') ?></textarea>
-
-                </div>
-
-                <!-- Form buttons -->
-                <div class="journal-form-footer">
-
-                    <a href="journal.php#saved-entries"
-                       class="memory-edit-btn">
-                        ← Back to my memories
                     </a>
 
-                    <button
-                        type="submit"
-                        class="journal-save-btn"
-                    >
+                    <button type="submit">
+
                         Save my changes ♡
+
                     </button>
 
                 </div>
 
-            </form>
+            </div>
 
-        </section>
+        </form>
 
-    </main>
+    </section>
+
+</main>
+
+<?php require __DIR__ . "/includes/footer.php"; ?>
+
+<script src="js/script.js?v=54" defer></script>
+
+<script src="js/edit-memory.js?v=1" defer></script>
 
 </body>
 
 </html>
-
-

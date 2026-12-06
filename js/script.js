@@ -81,15 +81,58 @@ if (moodCard) {
 
                 if (response.ok && result.success) {
 
-                    selectMood(mood);
+    selectMood(mood);
 
-                } else {
+    // Update today's mood in the weekly overview
+    const todayDot = document.querySelector(
+        ".week-today .week-mood-dot"
+    );
 
-                    moodResponse.textContent = result.message;
+    const weeklyMoodDetails = {
+        happy: { emoji: "☀️", colour: "#f5c574", label: "Happy" },
+        good:  { emoji: "🌷", colour: "#efa6c2", label: "Good" },
+        okay:  { emoji: "☁️", colour: "#a8cdbb", label: "Okay" },
+        sad:   { emoji: "🌧️", colour: "#b8c5e5", label: "Sad" },
+        tired: { emoji: "🌙", colour: "#c9b4df", label: "Tired" }
+    };
 
-                }
+    const details = weeklyMoodDetails[mood];
 
-            } catch (error) {
+    if (todayDot && details) {
+
+        todayDot.textContent = details.emoji;
+
+        todayDot.style.setProperty(
+            "--mood-colour", details.colour
+        );
+
+        todayDot.setAttribute("aria-label", details.label);
+        todayDot.title = details.label;
+
+        todayDot.animate(
+            [
+                { transform: "scale(0.8)" },
+                { transform: "scale(1.15)" },
+                { transform: "scale(1)" }
+            ],
+            {
+                duration: window.matchMedia(
+                    "(prefers-reduced-motion: reduce)"
+                ).matches ? 0 : 350,
+                easing: "ease-out"
+            }
+        );
+
+    }
+
+} else {
+
+    moodResponse.textContent =
+        result.message || "Unable to save your mood. Please try again.";
+
+}
+
+} catch (error) {
 
                 moodResponse.textContent =
                     "Something went wrong. Please try again. ♡";
@@ -199,3 +242,154 @@ if (letterModal && openLetterBtn && closeLetterBtn) {
     unlockDate.min = `${year}-${month}-${day}`;
 
 }
+
+// WASHED ASHORE — FILTER BOTTLES
+
+(() => {
+    const filters = document.querySelectorAll(".beach-filter");
+    const bottles = document.querySelectorAll(".collected-bottle");
+    const emptyMessage = document.getElementById("beach-filter-empty");
+
+    if (!filters.length || !emptyMessage) return;
+
+    filters.forEach(button => {
+        button.addEventListener("click", () => {
+            const filter = button.dataset.filter;
+            let visibleCount = 0;
+
+            filters.forEach(btn => {
+                btn.classList.remove("active");
+                btn.setAttribute("aria-pressed", "false");
+            });
+
+            button.classList.add("active");
+            button.setAttribute("aria-pressed", "true");
+
+            bottles.forEach(bottle => {
+                const status = bottle.dataset.status;
+                const reply = bottle.dataset.reply;
+
+                const matches =
+                    filter === "all" ||
+                    filter === status ||
+                    (
+                        filter === "awaiting" &&
+                        reply === "request_reply" &&
+                        status !== "replied"
+                    );
+
+                bottle.hidden = !matches;
+
+                if (matches) visibleCount++;
+            });
+
+            emptyMessage.hidden =
+                visibleCount > 0 || bottles.length === 0;
+        });
+    });
+})();
+
+// ========================================
+// PERSONAL SANCTUARY — GENTLE REMINDERS
+// ========================================
+
+(() => {
+
+    const reminderText = document.getElementById(
+        "sanctuary-reminder-text"
+    );
+
+    const reminderButton = document.getElementById(
+        "next-reminder"
+    );
+
+    if (!reminderText || !reminderButton) return;
+
+    const reminders = [
+        "You don't have to figure everything out today.",
+        "There is no deadline for becoming yourself.",
+        "You are allowed to begin again.",
+        "Rest is a part of the journey, too.",
+        "Not every moment needs to be productive.",
+        "Some days are simply meant to be lived.",
+        "Take today at your own pace.",
+        "You can grow without rushing.",
+        "Your feelings deserve space, not judgment.",
+        "It's okay to ask for help.",
+        "Celebrate the things nobody else sees.",
+        "You don't need all the answers to move forward.",
+        "Make room for the things that bring you joy.",
+        "A difficult day doesn't define your entire story.",
+        "You are allowed to change your mind.",
+        "There is beauty in ordinary moments.",
+        "You can be a work in progress and still be proud.",
+        "Give yourself the patience you give others.",
+        "Tomorrow is another opportunity, not an obligation.",
+        "You don't have to earn your rest.",
+        "Let yourself enjoy something without a reason.",
+        "Your worth isn't measured by your productivity.",
+        "You can take things one moment at a time.",
+        "There is room for both joy and uncertainty.",
+        "Today doesn't have to be perfect to matter.",
+        "Growing sometimes means slowing down.",
+        "It's okay to need time.",
+        "Notice something beautiful about today.",
+        "You are allowed to set boundaries.",
+        "One today, one tomorrow. That's enough."
+    ];
+
+    let currentReminder = -1;
+
+    reminderText.setAttribute("aria-live", "polite");
+
+    function showReminder(animate = true) {
+
+        let nextReminder;
+
+        do {
+            nextReminder = Math.floor(
+                Math.random() * reminders.length
+            );
+        } while (nextReminder === currentReminder);
+
+        currentReminder = nextReminder;
+
+        reminderText.textContent = reminders[currentReminder];
+
+        if (
+            animate &&
+            !window.matchMedia(
+                "(prefers-reduced-motion: reduce)"
+            ).matches
+        ) {
+
+            reminderText.animate(
+                [
+                    {
+                        opacity: 0,
+                        transform: "translateY(5px)"
+                    },
+                    {
+                        opacity: 1,
+                        transform: "translateY(0)"
+                    }
+                ],
+                {
+                    duration: 400,
+                    easing: "ease-out"
+                }
+            );
+
+        }
+
+    }
+
+    // Display a random reminder when the page loads
+    showReminder(false);
+
+    // Display another reminder when clicked
+    reminderButton.addEventListener("click", () => {
+        showReminder();
+    });
+
+})();

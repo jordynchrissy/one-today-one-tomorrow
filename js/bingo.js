@@ -13,7 +13,36 @@
     const resetButton = document.getElementById("bingo-reset-btn");
 
     // The centre square is always completed
-    const completedSquares = new Set([12]);
+    
+// Retrieve saved bingo data from PHP
+
+const savedTasks = JSON.parse(
+    bingo.dataset.savedTasks || "[]"
+);
+
+const savedSquares = JSON.parse(
+    bingo.dataset.savedSquares || "[12]"
+);
+
+const completedSquares = new Set(savedSquares);
+
+completedSquares.add(12);
+
+const csrfToken = bingo.dataset.csrfToken;
+
+// Restore the saved activities
+
+if (savedTasks.length === 25) {
+
+    squares.forEach((square, index) => {
+
+        square.querySelector(".bingo-task").textContent =
+            savedTasks[index];
+
+    });
+
+}
+
     let previousWinningLines = new Set();
 
 
@@ -160,6 +189,80 @@ function generateNewCard() {
         [4, 8, 12, 16, 20]
 
     ];
+
+
+let isSaving = false;
+
+// Save the current bingo card to MySQL
+async function saveBingo() {
+
+    if (isSaving) return;
+
+    isSaving = true;
+
+    const cardTasks = Array.from(squares).map(square =>
+        square.querySelector(".bingo-task").textContent.trim()
+    );
+
+    const formData = new FormData();
+
+    formData.append(
+        "card_tasks",
+        JSON.stringify(cardTasks)
+    );
+
+    formData.append(
+        "completed_squares",
+        JSON.stringify([...completedSquares])
+    );
+
+    formData.append("csrf_token", csrfToken);
+
+    // Prevent overlapping save requests
+    resetButton.disabled = true;
+
+    squares.forEach(square => {
+        square.disabled = true;
+    });
+
+    try {
+
+        const response = await fetch("save-bingo.php", {
+            method: "POST",
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.message || "Unable to save bingo."
+            );
+        }
+
+        console.log("Bingo progress saved!");
+
+    } catch (error) {
+
+        console.error("Bingo save error:", error);
+
+        alert(
+            "Your little joys couldn't be saved. Please check your connection and try again."
+        );
+
+    } finally {
+
+        isSaving = false;
+        resetButton.disabled = false;
+
+        squares.forEach(square => {
+            square.disabled =
+                Number(square.dataset.square) === 12;
+        });
+
+    }
+
+}
 
 
 function launchConfetti(amount = 70) {
@@ -325,36 +428,42 @@ previousWinningLines = currentWinningLines;
 
     }
 
-    // Toggle individual squares
-    squares.forEach(square => {
+    
+// Toggle individual squares
+squares.forEach(square => {
 
-        square.addEventListener("click", () => {
+    square.addEventListener("click", async () => {
 
-            const index = Number(square.dataset.square);
+        const index = Number(square.dataset.square);
 
-            if (index === 12) return;
+        if (index === 12 || isSaving) return;
 
-            if (completedSquares.has(index)) {
+        if (completedSquares.has(index)) {
 
-                completedSquares.delete(index);
+            completedSquares.delete(index);
 
-            } else {
+        } else {
 
-                completedSquares.add(index);
+            completedSquares.add(index);
 
-            }
+        }
 
-            updateBingo();
+        updateBingo();
 
-        });
+        await saveBingo();
 
     });
+
+});
 
 
 
     
+
 // Start a fresh card
-resetButton.addEventListener("click", () => {
+resetButton.addEventListener("click", async () => {
+
+    if (isSaving) return;
 
     const confirmed = confirm(
         "Ready for a fresh little adventure? This will replace your current bingo card."
@@ -369,16 +478,21 @@ resetButton.addEventListener("click", () => {
     ).matches;
 
     function refreshCard() {
+
         completedSquares.clear();
         completedSquares.add(12);
 
         generateNewCard();
         updateBingo();
+
     }
 
     if (reducedMotion) {
+
         refreshCard();
+        await saveBingo();
         return;
+
     }
 
     resetButton.disabled = true;
@@ -395,22 +509,35 @@ resetButton.addEventListener("click", () => {
 
     }, 325);
 
-    setTimeout(() => {
+    setTimeout(async () => {
 
         grid.classList.remove("shuffling");
 
-        resetButton.disabled = false;
-
-        squares.forEach(square => {
-            square.disabled =
-                Number(square.dataset.square) === 12;
-        });
+        await saveBingo();
 
     }, 650);
 
 });
 
+// Restore winning lines without triggering confetti
+previousWinningLines = new Set(
+
+    winningLines
+        .filter(line =>
+            line.every(index => completedSquares.has(index))
+        )
+        .map(line => line.join("-"))
+
+);
+
+// Initialise the bingo card
 updateBingo();
 
+// Save the initial card if no saved card exists
+if (savedTasks.length !== 25) {
+    saveBingo();
+}
+
 })();
+
 
