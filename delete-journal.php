@@ -53,14 +53,14 @@ try {
 
     if ($stmt->rowCount() > 0) {
         $_SESSION["journal_success"] =
-            "Your little memory has been removed. ♡";
+    "Your memory has been deleted.";
     } else {
         http_response_code(404);
-        exit("This little memory could not be found.");
+        exit("This memory could not be found.");
     }
 
     // Redirect to prevent repeated submissions
-    header("Location: journal.php#write-entry", true, 303);
+    header("Location: journal.php#saved-entries", true, 303);
     exit;
 
 } catch (PDOException $e) {

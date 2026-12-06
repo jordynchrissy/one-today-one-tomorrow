@@ -1,18 +1,17 @@
-
 <?php
 // OTOT Database Connection
 
-$host = "localhost";
-$dbname = "otot_db";
-$username = "root";
-$password = ""; // Default local XAMPP setup
+$dbHost = "localhost";
+$dbName = "otot_db";
+$dbUsername = "root";
+$dbPassword = ""; // Default local XAMPP setup
 
 try {
     // Create a secure PDO database connection
     $pdo = new PDO(
-        "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
-        $username,
-        $password,
+        "mysql:host=$dbHost;dbname=$dbName;charset=utf8mb4",
+        $dbUsername,
+        $dbPassword,
         [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,

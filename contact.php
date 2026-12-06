@@ -280,8 +280,6 @@ unset($_SESSION["bottle_errors"]);
 
     </main>
 
-    <?php require __DIR__ . "/includes/footer.php"; ?>
-
     <script src="js/script.js"></script>
     <script src="js/message-bottle.js?v=2"></script>
 

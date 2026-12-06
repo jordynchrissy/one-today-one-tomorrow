@@ -19,7 +19,7 @@ if (empty($_SESSION["csrf_token"])) {
 $stmt = $pdo->prepare("
     SELECT user_id, username, email, created_at,
            display_name, bio, current_obsession,
-           interests, profile_colour, avatar_pattern
+           interests, profile_colour, avatar_pattern, role
     FROM users
     WHERE user_id = :user_id
 ");
@@ -924,6 +924,39 @@ unset(
 
                     
 <div class="account-management">
+
+<?php if ($user["role"] === "admin"): ?>
+
+    <div class="admin-postcard">
+
+        <div class="admin-postcard-icon"
+             aria-hidden="true">
+            💌
+        </div>
+
+        <div class="admin-postcard-content">
+
+            <p class="file-label">
+                ✳ ADMINISTRATOR ACCESS
+            </p>
+
+            <h3>Washed Ashore.</h3>
+
+            <p>
+                Visit the mailbox and manage the
+                bottles that have reached the shore.
+            </p>
+
+            <a href="admin-mailbox.php"
+               class="admin-postcard-link">
+                Visit the shore ↗
+            </a>
+
+        </div>
+
+    </div>
+
+<?php endif; ?>
 
     <!-- Sign-out postcard -->
 

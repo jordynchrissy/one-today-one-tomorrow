@@ -5,75 +5,130 @@ if (session_status() === PHP_SESSION_NONE) {
 
 $isLoggedIn = isset($_SESSION["user_id"]);
 
-if (
-    isset($_SESSION["user_id"]) &&
-    empty($_SESSION["csrf_token"])
-) {
+if ($isLoggedIn && empty($_SESSION["csrf_token"])) {
     $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
 }
 
+$currentPage = basename($_SERVER["SCRIPT_NAME"]);
+
+$navigation = [
+    ["index.php", "Home", "☀", "pink"],
+    ["journal.php", "Journal", "✎", "yellow"],
+    ["insights.php", "Insights", "✿", "teal"],
+    ["quiet-corner.php", "Quiet Corner", "☁︎", "lavender"],
+    ["contact.php", "Message in a Bottle", "✉", "coral"],
+    ["settings.php", "My Space", "✴︎", "peach"]
+];
+
+$relatedPages = [
+    "edit-journal.php" => "journal.php",
+    "read-letter.php" => "quiet-corner.php",
+    "admin-mailbox.php" => "settings.php"
+];
+
+$currentPage = $relatedPages[$currentPage] ?? $currentPage;
 ?>
 
-<header class="site-header">
-    <div class="masthead">
-        <span>✳ A LITTLE SPACE TO JUST BE</span>
-        <span>VOL. 01 — EST. 2026</span>
-    </div>
+<aside class="otot-index-nav" id="otot-index-nav">
 
-    <nav class="navbar" aria-label="Main navigation">
-        <a class="logo" href="index.php" aria-label="OTOT home">
-            otot<span>✿</span>
-        </a>
+    <!-- Brand -->
+    <a href="index.php" class="index-brand" aria-label="OTOT home">
+        otot<span>✿</span>
+    </a>
 
-        
-<!-- Animated Heart Navigation -->
-<div class="heart-nav">
-
+    <!-- Collapse and expand button -->
     <button
-        class="heart-toggle"
-        id="heartToggle"
         type="button"
-        aria-label="Open navigation menu"
-        aria-expanded="false"
-        aria-controls="heartMenu">
-        ♥
+        class="index-toggle"
+        id="index-toggle"
+        aria-label="Collapse navigation"
+        aria-expanded="true"
+        aria-controls="index-links">
+        <span id="index-arrow">‹</span>
     </button>
 
-    <ul class="nav-links heart-menu" id="heartMenu">
-        <li><a class="active" aria-current="page" href="index.php">Home</a></li>
-        <li><a href="journal.php">Journal</a></li>
-        <li><a href="insights.php">Insights</a></li>
-        <li><a href="quiet-corner.php">Quiet Corner</a></li>
-        <li><a href="settings.php">My Space</a></li>
-        
+    <!-- Main navigation -->
+    <nav class="index-links" id="index-links"
+         aria-label="Main navigation">
+
+        <?php foreach ($navigation as $item): ?>
+
+            <?php $active = $currentPage === $item[0]; ?>
+
+            <a href="<?= $item[0] ?>"
+               class="index-tab index-<?= $item[3] ?> <?= $active ? 'index-active' : '' ?>"
+               title="<?= htmlspecialchars($item[1]) ?>"
+               aria-label="<?= htmlspecialchars($item[1]) ?>"
+               <?= $active ? 'aria-current="page"' : '' ?>>
+
+                <span class="index-icon" aria-hidden="true">
+                    <?= $item[2] ?>
+                </span>
+
+                <span class="index-label">
+                    <?= htmlspecialchars($item[1]) ?>
+                </span>
+
+            </a>
+
+        <?php endforeach; ?>
+
+    </nav>
+
+    <!-- Account navigation -->
+    <div class="index-account">
+
         <?php if ($isLoggedIn): ?>
 
-            <form action="logout.php"
-      method="POST"
-      class="nav-logout-form">
+            <form action="logout.php" method="POST">
 
-    <input type="hidden"
-           name="csrf_token"
-           value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>">
+                <input type="hidden"
+                       name="csrf_token"
+                       value="<?= htmlspecialchars($_SESSION["csrf_token"], ENT_QUOTES, 'UTF-8') ?>">
 
-    <button type="submit" class="nav-logout-btn">
-        Log Out ♡
-    </button>
+                <button type="submit"
+                        class="index-account-link"
+                        title="Log out"
+                        aria-label="Log out">
 
-</form>
+                    <span class="index-icon" aria-hidden="true">↪</span>
+                    <span class="index-label">Log out</span>
+
+                </button>
+
+            </form>
 
         <?php else: ?>
 
-            <a href="login.php">Log In ♡</a>
-            <a href="register.php">Sign Up ✿</a>
+            <a href="login.php"
+               class="index-account-link"
+               title="Log in"
+               aria-label="Log in">
+
+                <span class="index-icon" aria-hidden="true">♡</span>
+                <span class="index-label">Log in</span>
+
+            </a>
+
+            <a href="register.php"
+               class="index-account-link"
+               title="Sign up"
+               aria-label="Sign up">
+
+                <span class="index-icon" aria-hidden="true">✧</span>
+                <span class="index-label">Sign up</span>
+
+            </a>
 
         <?php endif; ?>
 
-            </ul>
+    </div>
 
-</div>
+    <div class="index-signature">
+        <span class="index-label">One today,<br>one tomorrow.</span>
+        <span aria-hidden="true">❦</span>
+    </div>
 
+</aside>
 
-        <a class="nav-cta" href="journal.php">Dear Diary ↗</a>
-    </nav>
-</header>
+<script src="js/navigation.js?v=1" defer></script>

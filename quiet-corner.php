@@ -73,7 +73,7 @@ if ($savedBingo) {
     <link rel="stylesheet" href="css/style.css?v=21">
 </head>
 
-
+<?php require __DIR__ . "/includes/header.php"; ?>
 
 <main class="quiet-desk">
 
