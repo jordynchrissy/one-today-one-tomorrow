@@ -1,0 +1,10 @@
+.env
+.env.*
+/includes/db-local.php
+*.sql
+*.zip
+*.bak
+*.log
+.vscode/
+.DS_Store
+Thumbs.db
