@@ -1,4 +1,3 @@
-
 <?php
 
 require __DIR__ . "/includes/admin-auth.php";
