@@ -1,4 +1,3 @@
-
 <?php
 // ========================================
 // OTOT JOURNAL — DELETE ENTRIES

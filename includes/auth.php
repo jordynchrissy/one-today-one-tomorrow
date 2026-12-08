@@ -1,4 +1,3 @@
-
 <?php
 // ========================================
 // OTOT AUTHENTICATION GUARD
